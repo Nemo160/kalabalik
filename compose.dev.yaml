@@ -1,0 +1,22 @@
+# Postgres for local development. Spring Boot starts and stops it together with the app.
+name: kalabalik-dev
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: kalabalik
+      POSTGRES_USER: kalabalik
+      POSTGRES_PASSWORD: kalabalik
+    ports:
+      # 5433, so it doesn't clash with Blad's local database. Only reachable from this computer.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kalabalik"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  postgres_data:

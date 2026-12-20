@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      # The tests start Postgres through Testcontainers, which uses the runner's Docker
+      - run: ./gradlew build
+
+      - name: Upload test report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-report
+          path: build/reports/tests/test
+          retention-days: 7
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  container:
+    name: Container
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CONFIG_DIR: ${{ github.workspace }}
+      COMPOSE_FILE: docker-compose.yaml:compose.local.yaml
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # The same image and settings as in production, with the example password
+      - name: Build and start
+        run: |
+          cp kalabalik.env.example kalabalik.env
+          docker compose up -d --build
+
+      - name: Check the page and the API
+        run: |
+          curl -sf --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8080/kalabalik/api/hello
+          curl -sf http://localhost:8080/kalabalik/ | grep '<title>Kalabalik</title>'
+
+      - name: Show the logs
+        if: failure()
+        run: docker compose logs

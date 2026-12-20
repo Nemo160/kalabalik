@@ -1,0 +1,2 @@
+app:
+  frontend-location: classpath:/spa-fixture/

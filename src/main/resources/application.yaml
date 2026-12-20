@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: kalabalik
+  docker:
+    compose:
+      # Local development: the app starts this Postgres by itself
+      file: compose.dev.yaml
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Flyway is the only thing that changes the schema
+      ddl-auto: validate
+
+server:
+  servlet:
+    # Must match `base` in frontend/vite.config.ts and the location in Nginx Proxy Manager
+    context-path: /kalabalik

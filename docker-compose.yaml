@@ -1,0 +1,45 @@
+# Production, on the homelab. Nginx Proxy Manager reaches the app on the shared "proxy" network.
+services:
+  app:
+    build: .
+    container_name: kalabalik-app
+    restart: unless-stopped
+    env_file:
+      # CONFIG_DIR lets another machine point at its own copy; the server uses the default
+      - ${CONFIG_DIR:-/home/server/configs}/kalabalik.env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+    expose:
+      - "8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - proxy
+      - database
+
+  postgres:
+    image: postgres:17
+    container_name: kalabalik-postgres
+    restart: unless-stopped
+    env_file:
+      - ${CONFIG_DIR:-/home/server/configs}/kalabalik.env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - database
+
+volumes:
+  postgres_data:
+
+networks:
+  proxy:
+    external: true
+  database:
+    # Only the app can reach the database, and the database can't reach the internet
+    internal: true

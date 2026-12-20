@@ -1,0 +1,10 @@
+# Runs the production setup on your own computer, on top of docker-compose.yaml. See the README.
+services:
+  app:
+    ports:
+      - "127.0.0.1:8080:8080"
+
+networks:
+  # The server's shared network doesn't exist here, so let compose create one
+  proxy:
+    external: false

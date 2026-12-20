@@ -9,3 +9,6 @@ bin/
 .vscode/
 
 *.env
+
+
+/docs_kalabalik
